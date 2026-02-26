@@ -717,7 +717,11 @@ renderShortcuts();
   const q = params.get('q');
   if (q) {
     document.getElementById('search-input').value = q;
-    doSearch();
+    const engine = data.engines[data.currentEngine];
+    if (engine) {
+      history.replaceState(null, '', window.location.pathname);
+      window.location.href = engine.url.replace('%s', encodeURIComponent(q));
+    }
   }
 })();
 </script>

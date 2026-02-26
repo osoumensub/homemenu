@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ホーム</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #161618;
+    --surface2: #1f1f22;
+    --border: #2a2a2e;
+    --accent: #e8c97e;
+    --accent2: #7eb8e8;
+    --text: #e8e6e0;
+    --muted: #6b6b72;
+    --danger: #e87e7e;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  /* Clock */
+  #clock {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(4rem, 12vw, 8rem);
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-align: center;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  #date {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  /* Search area */
+  .search-wrap {
+    width: 100%;
+    max-width: 600px;
+    animation: fadeUp 0.6s 0.2s ease both;
+    margin-bottom: 3rem;
+    position: relative;
+    z-index: 100;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+  }
+
+  .engine-btn {
+    background: var(--surface2);
+    border: none;
+    border-right: 1px solid var(--border);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    padding: 0 1rem;
+    height: 48px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .engine-btn:hover { background: var(--border); }
+
+  .engine-btn::after {
+    content: '▾';
+    font-size: 0.6rem;
+    color: var(--muted);
+  }
+
+  #search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0 1rem;
+    height: 48px;
+  }
+
+  #search-input::placeholder { color: var(--muted); }
+
+  .search-submit {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 0 1rem;
+    height: 48px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: color 0.2s;
+  }
+
+  .search-submit:hover { color: var(--accent); }
+
+  /* Engine dropdown */
+  .engine-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 320px;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  .engine-dropdown.open { display: block; }
+
+  .engine-list { padding: 0.5rem; }
+
+  .engine-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 0.8rem;
+  }
+
+  .engine-item:hover, .engine-item.active { background: var(--surface2); }
+  .engine-item.active { color: var(--accent); }
+
+  .engine-item-name { font-weight: 500; }
+  .engine-item-url { color: var(--muted); font-size: 0.7rem; margin-left: auto; margin-right: 0.5rem; }
+
+  .engine-actions {
+    border-top: 1px solid var(--border);
+    padding: 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .btn-small {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex: 1;
+    text-align: center;
+  }
+
+  .btn-small:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-small.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Add engine form */
+  .add-engine-form {
+    display: none;
+    padding: 0.75rem;
+    border-top: 1px solid var(--border);
+    gap: 0.5rem;
+    flex-direction: column;
+  }
+
+  .add-engine-form.open { display: flex; }
+
+  .form-row { display: flex; gap: 0.5rem; }
+
+  .mini-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .mini-input:focus { border-color: var(--accent2); }
+  .mini-input::placeholder { color: var(--muted); }
+
+  /* Shortcuts */
+  .shortcuts-area {
+    width: 100%;
+    max-width: 700px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .add-shortcut-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    padding: 0.3rem 0.75rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .add-shortcut-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .shortcut-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    position: relative;
+    overflow: hidden;
+    min-height: 80px;
+    justify-content: center;
+  }
+
+  .shortcut-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent2);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+  }
+
+  .shortcut-card:hover {
+    border-color: var(--accent2);
+    background: var(--surface2);
+  }
+
+  .shortcut-card:hover::before { transform: scaleX(1); }
+
+  .shortcut-icon {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .shortcut-name {
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shortcut-url {
+    font-size: 0.6rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shortcut-delete {
+    position: absolute;
+    top: 4px; right: 6px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+
+  .shortcut-card:hover .shortcut-delete { opacity: 1; }
+  .shortcut-delete:hover { color: var(--danger); }
+
+  /* Add shortcut modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    animation: scaleIn 0.2s ease;
+  }
+
+  .modal-title {
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .form-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .form-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--muted); }
+
+  .modal-actions { display: flex; gap: 0.5rem; }
+
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    color: #0d0d0f;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.6rem 1.2rem;
+    border-radius: 3px;
+    cursor: pointer;
+    flex: 1;
+    transition: opacity 0.15s;
+  }
+
+  .btn-primary:hover { opacity: 0.85; }
+
+  .btn-secondary {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.6rem 1.2rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div id="clock"></div>
+<div id="date"></div>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <button class="engine-btn" id="engine-btn" onclick="toggleEngineDropdown()">
+      <span id="engine-label">Google</span>
+    </button>
+    <input type="text" id="search-input" placeholder="検索..." autocomplete="off" />
+    <button class="search-submit" onclick="doSearch()">→</button>
+  </div>
+
+  <div class="engine-dropdown" id="engine-dropdown">
+    <div class="engine-list" id="engine-list"></div>
+    <div class="engine-actions">
+      <button class="btn-small" onclick="showAddEngine()">+ 追加</button>
+      <button class="btn-small danger" id="delete-engine-btn" onclick="deleteCurrentEngine()">削除</button>
+    </div>
+    <div class="add-engine-form" id="add-engine-form">
+      <div class="form-row">
+        <input class="mini-input" id="new-engine-name" placeholder="名前（例: Bing）" />
+        <input class="mini-input" id="new-engine-url" placeholder="URL（%sが検索ワード）" style="flex:2" />
+      </div>
+      <div class="form-row">
+        <button class="btn-small" onclick="saveNewEngine()">保存</button>
+        <button class="btn-small" onclick="cancelAddEngine()">キャンセル</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="shortcuts-area">
+  <div class="shortcuts-header">
+    <span class="section-label">ショートカット</span>
+    <button class="add-shortcut-btn" onclick="openAddModal()">+ 追加</button>
+  </div>
+  <div class="shortcuts-grid" id="shortcuts-grid"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">ショートカット追加</div>
+    <div class="form-group">
+      <label class="form-label">名前</label>
+      <input class="form-input" id="modal-name" placeholder="例: YouTube" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL</label>
+      <input class="form-input" id="modal-url" placeholder="https://youtube.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">絵文字アイコン</label>
+      <input class="form-input" id="modal-icon" placeholder="例: 🎬" maxlength="2" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">キャンセル</button>
+      <button class="btn-primary" onclick="saveShortcut()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Storage ----
+const STORAGE_KEY = 'hp_data';
+
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// ---- Defaults ----
+const DEFAULT_ENGINES = [
+  { name: 'Google', url: 'https://www.google.com/search?q=%s' },
+  { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' },
+  { name: 'Bing', url: 'https://www.bing.com/search?q=%s' },
+  { name: 'Yahoo! Japan', url: 'https://search.yahoo.co.jp/search?p=%s' },
+];
+
+const DEFAULT_SHORTCUTS = [
+  { name: 'YouTube', url: 'https://youtube.com', icon: '▶' },
+  { name: 'GitHub', url: 'https://github.com', icon: '⬡' },
+  { name: 'Gmail', url: 'https://mail.google.com', icon: '✉' },
+  { name: 'X / Twitter', url: 'https://x.com', icon: '✕' },
+  { name: 'Reddit', url: 'https://reddit.com', icon: '◉' },
+  { name: 'Wikipedia', url: 'https://wikipedia.org', icon: 'W' },
+];
+
+// ---- State ----
+let data = loadData();
+if (!data.engines) data.engines = DEFAULT_ENGINES;
+if (!data.shortcuts) data.shortcuts = DEFAULT_SHORTCUTS;
+if (data.currentEngine === undefined) data.currentEngine = 0;
+saveData(data);
+
+// ---- Clock ----
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${h}:${m}`;
+  const days = ['日', '月', '火', '水', '木', '金', '土'];
+  const d = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${days[now.getDay()]}）`;
+  document.getElementById('date').textContent = d;
+}
+updateClock();
+setInterval(updateClock, 5000);
+
+// ---- Search ----
+function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+  const engine = data.engines[data.currentEngine];
+  if (!engine) return;
+  window.location.href = engine.url.replace('%s', encodeURIComponent(q));
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+  if (e.key === 'Escape') closeEngineDropdown();
+});
+
+// ---- Engine Dropdown ----
+function toggleEngineDropdown() {
+  document.getElementById('engine-dropdown').classList.toggle('open');
+  renderEngineList();
+}
+
+function closeEngineDropdown() {
+  document.getElementById('engine-dropdown').classList.remove('open');
+  cancelAddEngine();
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) closeEngineDropdown();
+});
+
+function renderEngineList() {
+  const list = document.getElementById('engine-list');
+  list.innerHTML = '';
+  data.engines.forEach((eng, i) => {
+    const item = document.createElement('div');
+    item.className = 'engine-item' + (i === data.currentEngine ? ' active' : '');
+    item.innerHTML = `
+      <span class="engine-item-name">${eng.name}</span>
+      <span class="engine-item-url">${eng.url.replace('%s','…').slice(0,30)}</span>
+    `;
+    item.onclick = () => selectEngine(i);
+    list.appendChild(item);
+  });
+}
+
+function selectEngine(i) {
+  data.currentEngine = i;
+  saveData(data);
+  document.getElementById('engine-label').textContent = data.engines[i].name;
+  closeEngineDropdown();
+}
+
+function showAddEngine() {
+  document.getElementById('add-engine-form').classList.toggle('open');
+}
+
+function cancelAddEngine() {
+  document.getElementById('add-engine-form').classList.remove('open');
+  document.getElementById('new-engine-name').value = '';
+  document.getElementById('new-engine-url').value = '';
+}
+
+function saveNewEngine() {
+  const name = document.getElementById('new-engine-name').value.trim();
+  const url = document.getElementById('new-engine-url').value.trim();
+  if (!name || !url || !url.includes('%s')) {
+    alert('名前とURL（%sを含む）を入力してください');
+    return;
+  }
+  data.engines.push({ name, url });
+  saveData(data);
+  cancelAddEngine();
+  renderEngineList();
+}
+
+function deleteCurrentEngine() {
+  if (data.engines.length <= 1) { alert('最低1つの検索エンジンが必要です'); return; }
+  if (!confirm(`"${data.engines[data.currentEngine].name}" を削除しますか？`)) return;
+  data.engines.splice(data.currentEngine, 1);
+  data.currentEngine = Math.min(data.currentEngine, data.engines.length - 1);
+  saveData(data);
+  document.getElementById('engine-label').textContent = data.engines[data.currentEngine].name;
+  renderEngineList();
+}
+
+// Init engine label
+document.getElementById('engine-label').textContent = data.engines[data.currentEngine]?.name || 'Google';
+
+// ---- Shortcuts ----
+function renderShortcuts() {
+  const grid = document.getElementById('shortcuts-grid');
+  grid.innerHTML = '';
+  data.shortcuts.forEach((sc, i) => {
+    const card = document.createElement('a');
+    card.className = 'shortcut-card';
+    card.href = sc.url;
+    card.innerHTML = `
+      <button class="shortcut-delete" title="削除" onclick="deleteShortcut(event,${i})">✕</button>
+      <div class="shortcut-icon">${sc.icon || '◈'}</div>
+      <div class="shortcut-name">${sc.name}</div>
+      <div class="shortcut-url">${sc.url.replace(/^https?:\/\//, '')}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function deleteShortcut(e, i) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!confirm(`"${data.shortcuts[i].name}" を削除しますか？`)) return;
+  data.shortcuts.splice(i, 1);
+  saveData(data);
+  renderShortcuts();
+}
+
+// ---- Modal ----
+function openAddModal() {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal-name').focus();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('modal-name').value = '';
+  document.getElementById('modal-url').value = '';
+  document.getElementById('modal-icon').value = '';
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+function saveShortcut() {
+  const name = document.getElementById('modal-name').value.trim();
+  let url = document.getElementById('modal-url').value.trim();
+  const icon = document.getElementById('modal-icon').value.trim() || '◈';
+  if (!name || !url) { alert('名前とURLを入力してください'); return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+  data.shortcuts.push({ name, url, icon });
+  saveData(data);
+  renderShortcuts();
+  closeModal();
+}
+
+renderShortcuts();
+</script>
+</body>
+</html>
